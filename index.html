@@ -741,7 +741,11 @@
         return;
       }
 
-      const baseClean = raw.split('-')[0];
+      const [baseClean, typedSuffix] = raw.split('-');
+      if (!/\d/.test(baseClean) || (typedSuffix && !['FQ', 'KQ', 'SC', 'TD'].includes(typedSuffix))) {
+        showToast("Format attendu : 19240 ou 19240-FQ (suffixes FQ, KQ, SC, TD)", "⚠️");
+        return;
+      }
       const baseNum = parseInt(baseClean.replace(/\D/g, ''), 10) || 0;
 
       const chkNone = document.getElementById('addSuffixNone')?.checked;
@@ -751,11 +755,16 @@
       const chkTD = document.getElementById('addSuffixTD')?.checked;
 
       const suffixesToAdd = [];
+      if (typedSuffix) {
+        // Le suffixe saisi l'emporte sur les cases cochées
+        suffixesToAdd.push(typedSuffix);
+      } else {
       if (chkNone) suffixesToAdd.push(null);
       if (chkFQ) suffixesToAdd.push('FQ');
       if (chkKQ) suffixesToAdd.push('KQ');
       if (chkSC) suffixesToAdd.push('SC');
       if (chkTD) suffixesToAdd.push('TD');
+      }
 
       if (suffixesToAdd.length === 0) {
         suffixesToAdd.push(null);
@@ -768,6 +777,12 @@
           referencesList.push({ ref: fullRef, baseNum: baseNum, suffix: suf });
           addedCount++;
         }
+      });
+
+      suffixesToAdd.forEach(suf => {
+        const cb = document.querySelector(`.suffix-toggle[value="${suf || 'none'}"]`);
+        if (cb) cb.checked = true;
+        activeSuffixes.add(suf || 'none');
       });
 
       if (addedCount > 0) {
